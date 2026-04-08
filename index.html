@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>minGPT/nanoGPT 讲解动画</title>
+    <style>
+        * { margin: 0; padding:0; box-sizing:border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #4CAF50, #2196F3);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+        }
+        
+        .nav {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        .nav-btn {
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 20px;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .nav-btn:hover, .nav-btn.active {
+            background: rgba(76, 175, 80, 0.3);
+            border-color: #4CAF50;
+        }
+        
+        .section {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        
+        .section.active { display: block; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .diagram {
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            padding: 30px;
+            margin: 20px 0;
+        }
+        
+        .diagram-title {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #4CAF50;
+        }
+        
+        .architecture {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 40px;
+            flex-wrap: wrap;
+        }
+        
+        .block {
+            background: rgba(255,255,255,0.05);
+            border: 2px solid;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+        
+        .input-block { border-color: #2196F3; }
+        .transformer-block { border-color: #4CAF50; }
+        .output-block { border-color: #FF9800; }
+        
+        .block h3 {
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+        
+        .layer {
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+            padding: 10px;
+            margin: 10px 0;
+            font-size: 0.9em;
+        }
+        
+        .arrow {
+            font-size: 2em;
+            color: #4CAF50;
+            margin: 20px 0;
+        }
+        
+        .code-block {
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            font-family: 'Fira Code', monospace;
+            font-size: 14px;
+            overflow-x: auto;
+        }
+        
+        .code-block .comment { color: #6a737d; }
+        .code-block .keyword { color: #ff7b72; }
+        .code-block .string { color: #a5d6ff; }
+        .code-block .function { color: #d2a8ff; }
+        .code-block .number { color: #79c0ff; }
+        
+        .attention-viz {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            margin: 20px 0;
+        }
+        
+        .token {
+            width: 60px;
+            height: 60px;
+            background: rgba(33, 150, 243, 0.3);
+            border: 2px solid #2196F3;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .token:hover {
+            background: rgba(33, 150, 243, 0.5);
+            transform: scale(1.1);
+        }
+        
+        .attention-matrix {
+            display: grid;
+            grid-template-columns: repeat(4, 60px);
+            gap: 5px;
+            margin: 20px auto;
+            width: fit-content;
+        }
+        
+        .att-cell {
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            font-size: 12px;
+            transition: all 0.3s;
+        }
+        
+        .att-cell:hover {
+            transform: scale(1.1);
+            z-index: 10;
+        }
+        
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+            margin: 30px 0;
+        }
+        
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 10px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #4CAF50;
+        }
+        
+        .timeline-item {
+            position: relative;
+            padding: 15px 0;
+            opacity: 0;
+            animation: slideIn 0.5s forwards;
+        }
+        
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -24px;
+            top: 20px;
+            width: 10px;
+            height: 10px;
+            background: #4CAF50;
+            border-radius: 50%;
+        }
+        
+        @keyframes slideIn {
+            to { opacity: 1; transform: translateX(0); }
+            from { opacity: 0; transform: translateX(-20px); }
+        }
+        
+        .timeline-item:nth-child(1) { animation-delay: 0.1s; }
+        .timeline-item:nth-child(2) { animation-delay: 0.2s; }
+        .timeline-item:nth-child(3) { animation-delay: 0.3s; }
+        .timeline-item:nth-child(4) { animation-delay: 0.4s; }
+        .timeline-item:nth-child(5) { animation-delay: 0.5s; }
+        
+        .formula {
+            background: rgba(76, 175, 80, 0.1);
+            border-left: 4px solid #4CAF50;
+            padding: 15px 20px;
+            margin: 20px 0;
+            font-family: 'Times New Roman', serif;
+            font-size: 1.2em;
+        }
+        
+        .info-box {
+            background: rgba(255, 152, 0, 0.1);
+            border-left: 4px solid #FF9800;
+            padding: 15px 20px;
+            margin: 20px 0;
+        }
+        
+        .play-btn {
+            padding: 10px 30px;
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            border: none;
+            border-radius: 25px;
+            color: #fff;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 20px 0;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        .play-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(76, 175, 80, 0.4);
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 50px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            color: #666;
+        }
+        
+        footer a {
+            color: #4CAF50;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 minGPT/nanoGPT 讲解</h1>
+        <p class="subtitle">Karpathy 的极简 GPT 实现 - 从零理解 Transformer</p>
+        
+        <div class="nav">
+            <button class="nav-btn active" onclick="showSection('overview')">📚 概览</button>
+            <button class="nav-btn" onclick="showSection('architecture')">🏗️ 架构</button>
+            <button class="nav-btn" onclick="showSection('attention')">👁️ Self-Attention</button>
+            <button class="nav-btn" onclick="showSection('code')">💻 核心代码</button>
+            <button class="nav-btn" onclick="showSection('training')">🎯 训练流程</button>
+        </div>
+        
+        <!-- Overview Section -->
+        <div id="overview" class="section active">
+            <div class="diagram">
+                <div class="diagram-title">什么是 minGPT/nanoGPT？</div>
+                
+                <div class="info-box">
+                    <strong>minGPT</strong> - 教学优先的极简 GPT 实现<br>
+                    <strong>nanoGPT</strong> - 实用优先的 GPT 训练框架
+                </div>
+                
+                <p style="margin: 20px 0; line-height: 1.8;">
+                    Andrej Karpathy 创建的这两个项目是学习 GPT 最佳的起点：
+                </p>
+                
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <strong>📍 文件极少</strong>
+                        <p>model.py ~300行 + train.py ~300行 = 完整 GPT</p>
+                    </div>
+                    <div class="timeline-item">
+                        <strong>🎯 可读性强</strong>
+                        <p>没有抽象，直接展示核心逻辑</p>
+                    </div>
+                    <div class="timeline-item">
+                        <strong>⚡ 快速训练</strong>
+                        <p>单 GPU 几分钟训练字符级 GPT</p>
+                    </div>
+                    <div class="timeline-item">
+                        <strong>🔬 可复现</strong>
+                        <p>支持加载 GPT-2 权重，复现原始结果</p>
+                    </div>
+                    <div class="timeline-item">
+                        <strong>🛠️ 易修改</strong>
+                        <p>清晰的代码结构，方便实验新想法</p>
+                    </div>
+                </div>
+                
+                <div class="code-block">
+<span class="comment"># 项目结构 (极简!)</span>
+nanoGPT/
+├── model.py      <span class="comment"># GPT 模型定义 (~300行)</span>
+├── train.py      <span class="comment"># 训练循环 (~300行)</span>
+├── sample.py     <span class="comment"># 生成文本</span>
+└── data/         <span class="comment"># 数据准备脚本</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Architecture Section -->
+        <div id="architecture" class="section">
+            <div class="diagram">
+                <div class="diagram-title">GPT 架构总览</div>
+                
+                <div class="architecture">
+                    <div class="block input-block">
+                        <h3>📥 输入层</h3>
+                        <div class="layer">Token Embedding</div>
+                        <div class="layer">Position Embedding</div>
+                        <div class="layer">Dropout</div>
+                    </div>
+                    
+                    <div class="arrow">→</div>
+                    
+                    <div class="block transformer-block">
+                        <h3>🔄 Transformer Block × N</h3>
+                        <div class="layer">Layer Norm 1</div>
+                        <div class="layer">Masked Self-Attention</div>
+                        <div class="layer">Residual + Layer Norm 2</div>
+                        <div class="layer">Feed Forward (MLP)</div>
+                        <div class="layer">Residual</div>
+                    </div>
+                    
+                    <div class="arrow">→</div>
+                    
+                    <div class="block output-block">
+                        <h3>📤 输出层</h3>
+                        <div class="layer">Final Layer Norm</div>
+                        <div class="layer">Linear (vocab_size)</div>
+                        <div class="layer">Softmax</div>
+                    </div>
+                </div>
+                
+                <div class="formula" style="margin-top: 30px;">
+                    <strong>关键参数：</strong><br>
+                    n_layer = 6 (Transformer 层数)<br>
+                    n_head = 6 (注意力头数)<br>
+                    n_embd = 384 (嵌入维度)<br>
+                    block_size = 256 (上下文长度)
+                </div>
+            </div>
+        </div>
+        
+        <!-- Attention Section -->
+        <div id="attention" class="section">
+            <div class="diagram">
+                <div class="diagram-title">Self-Attention 机制</div>
+                
+                <p style="margin-bottom: 20px;">
+                    Self-Attention 是 Transformer 的核心。让我们直观理解它如何工作：
+                </p>
+                
+                <div class="formula">
+                    <strong>核心公式：</strong><br>
+                    Attention(Q, K, V) = softmax(QK^T / √d_k) × V
+                </div>
+                
+                <h3 style="margin: 20px 0;">示例：处理 "The cat sat"</h3>
+                
+                <div class="attention-viz">
+                    <div class="token">The</div>
+                    <div class="token">cat</div>
+                    <div class="token">sat</div>
+                    <div class="token">.</div>
+                </div>
+                
+                <p style="margin: 20px 0; text-align: center;">↓ Self-Attention 权重矩阵 ↓</p>
+                
+                <div class="attention-matrix" id="attMatrix">
+                    <!-- 动态生成 -->
+                </div>
+                
+                <div class="info-box">
+                    <strong>颜色深浅</strong> = 注意力权重大小<br>
+                    每一行表示一个 token 对其他 token 的关注程度<br>
+                    <strong>Causal Mask</strong>: 上三角被遮蔽，只能看前面的词
+                </div>
+                
+                <h3 style="margin: 30px 0 20px;">Multi-Head Attention</h3>
+                
+                <p>
+                    多个 attention head 可以关注不同的模式：
+                </p>
+                
+                <div class="architecture" style="margin-top: 20px;">
+                    <div class="block" style="border-color: #9C27B0; animation-delay: 0s;">
+                        <h3>Head 1</h3>
+                        <p style="font-size: 12px;">关注语法结构</p>
+                    </div>
+                    <div class="block" style="border-color: #E91E63; animation-delay: 0.2s;">
+                        <h3>Head 2</h3>
+                        <p style="font-size: 12px;">关注语义关系</p>
+                    </div>
+                    <div class="block" style="border-color: #FF5722; animation-delay: 0.4s;">
+                        <h3>Head 3</h3>
+                        <p style="font-size: 12px;">关注位置信息</p>
+                    </div>
+                </div>
+                
+                <button class="play-btn" onclick="animateAttention()">▶ 播放 Attention 动画</button>
+            </div>
+        </div>
+        
+        <!-- Code Section -->
+        <div id="code" class="section">
+            <div class="diagram">
+                <div class="diagram-title">核心代码解读</div>
+                
+                <h3 style="color: #4CAF50;">1. Causal Self-Attention</h3>
+                <div class="code-block">
+<span class="keyword">class</span> <span class="function">CausalSelfAttention</span>(nn.Module):
+    <span class="keyword">def</span> <span class="function">__init__</span>(self, config):
+        <span class="keyword">assert</span> n_embd % n_head == <span class="number">0</span>
+        
+        <span class="comment"># Q, K, V 投影 (合并为一个矩阵)</span>
+        self.c_attn = nn.Linear(n_embd, <span class="number">3</span> * n_embd)
+        <span class="comment"># 输出投影</span>
+        self.c_proj = nn.Linear(n_embd, n_embd)
+        
+        <span class="comment"># Causal mask: 只能看前面的词</span>
+        self.register_buffer(<span class="string">"bias"</span>, torch.tril(
+            torch.ones(block_size, block_size)
+        ).view(<span class="number">1</span>, <span class="number">1</span>, block_size, block_size))
+    
+    <span class="keyword">def</span> <span class="function">forward</span>(self, x):
+        B, T, C = x.size()  <span class="comment"># batch, time, channels</span>
+        
+        <span class="comment"># 计算 Q, K, V</span>
+        q, k, v = self.c_attn(x).split(n_embd, dim=<span class="number">2</span>)
+        
+        <span class="comment"># Reshape for multi-head: (B, nh, T, hs)</span>
+        q = q.view(B, T, n_head, C // n_head).transpose(<span class="number">1</span>, <span class="number">2</span>)
+        k = k.view(B, T, n_head, C // n_head).transpose(<span class="number">1</span>, <span class="number">2</span>)
+        v = v.view(B, T, n_head, C // n_head).transpose(<span class="number">1</span>, <span class="number">2</span>)
+        
+        <span class="comment"># Attention: (B, nh, T, T)</span>
+        att = (q @ k.transpose(-<span class="number">2</span>, -<span class="number">1</span>)) * (<span class="number">1.0</span> / math.sqrt(k.size(-<span class="number">1</span>)))
+        att = att.masked_fill(self.bias[:,:,:T,:T] == <span class="number">0</span>, float(<span class="string">'-inf'</span>))
+        att = F.softmax(att, dim=-<span class="number">1</span>)
+        
+        <span class="comment"># 加权求和</span>
+        y = att @ v  <span class="comment"># (B, nh, T, hs)</span>
+        y = y.transpose(<span class="number">1</span>, <span class="number">2</span>).contiguous().view(B, T, C)
+        
+        <span class="keyword">return</span> self.c_proj(y)
+                </div>
+                
+                <h3 style="color: #4CAF50; margin-top: 30px;">2. MLP (Feed Forward)</h3>
+                <div class="code-block">
+<span class="keyword">class</span> <span class="function">MLP</span>(nn.Module):
+    <span class="keyword">def</span> <span class="function">__init__</span>(self, n_embd):
+        self.c_fc = nn.Linear(n_embd, <span class="number">4</span> * n_embd)  <span class="comment"># 扩展4倍</span>
+        self.gelu = nn.GELU()                     <span class="comment"># 激活函数</span>
+        self.c_proj = nn.Linear(<span class="number">4</span> * n_embd, n_embd)
+    
+    <span class="keyword">def</span> <span class="function">forward</span>(self, x):
+        <span class="keyword">return</span> self.c_proj(self.gelu(self.c_fc(x)))
+                </div>
+                
+                <div class="info-box" style="margin-top: 20px;">
+                    <strong>💡 关键点：</strong><br>
+                    1. MLP 维度扩展 4 倍 (n_embd → 4*n_embd → n_embd)<br>
+                    2. 使用 GELU 而非 ReLU<br>
+                    3. 每个 Transformer Block = Attention + MLP
+                </div>
+            </div>
+        </div>
+        
+        <!-- Training Section -->
+        <div id="training" class="section">
+            <div class="diagram">
+                <div class="diagram-title">训练流程</div>
+                
+                <h3 style="color: #4CAF50;">Step 1: 数据准备</h3>
+                <div class="code-block">
+<span class="comment"># 下载 Shakespeare 数据集</span>
+python data/shakespeare_char/prepare.py
+
+<span class="comment"># 生成 train.bin 和 val.bin</span>
+<span class="comment"># 将文本转为 token IDs</span>
+                </div>
+                
+                <h3 style="color: #4CAF50; margin-top: 20px;">Step 2: 开始训练</h3>
+                <div class="code-block">
+<span class="comment"># 训练字符级 GPT</span>
+python train.py config/train_shakespeare_char.py
+
+<span class="comment"># 3 分钟后，验证损失 ≈ 1.47</span>
+                </div>
+                
+                <h3 style="color: #4CAF50; margin-top: 20px;">Step 3: 生成文本</h3>
+                <div class="code-block">
+python sample.py --out_dir=out-shakespeare-char
+                </div>
+                
+                <div class="formula" style="margin-top: 20px;">
+                    <strong>训练配置 (Shakespeare 字符级)：</strong><br>
+                    - 层数: 6<br>
+                    - 头数: 6<br>
+                    - 嵌入维度: 384<br>
+                    - 上下文长度: 256<br>
+                    - 训练时间: ~3 分钟 (A100)
+                </div>
+                
+                <h3 style="color: #4CAF50; margin-top: 30px;">训练循环核心</h3>
+                <div class="code-block">
+<span class="keyword">for</span> iter_num <span class="keyword">in</span> range(max_iters):
+    <span class="comment"># 采样批次</span>
+    x, y = get_batch(<span class="string">'train'</span>)
+    
+    <span class="comment"># 前向传播</span>
+    logits, loss = model(x, y)
+    
+    <span class="comment"># 反向传播</span>
+    optimizer.zero_grad(set_to_none=<span class="keyword">True</span>)
+    loss.backward()
+    
+    <span class="comment"># 梯度裁剪</span>
+    torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip)
+    
+    <span class="comment"># 更新参数</span>
+    optimizer.step()
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>
+                <strong>学习资源：</strong><br>
+                <a href="https://github.com/karpathy/nanoGPT" target="_blank">nanoGPT GitHub</a> | 
+                <a href="https://github.com/karpathy/minGPT" target="_blank">minGPT GitHub</a> |
+                <a href="https://www.youtube.com/watch?v=kCc8FmEb1nY" target="_blank">Karpathy YouTube</a>
+            </p>
+        </footer>
+    </div>
+    
+    <script>
+        // Navigation
+        function showSection(id) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            event.target.classList.add('active');
+        }
+        
+        // Generate attention matrix
+        function initAttentionMatrix() {
+            const tokens = ['The', 'cat', 'sat', '.'];
+            const matrix = document.getElementById('attMatrix');
+            
+            // Headers
+            tokens.forEach(t => {
+                const cell = document.createElement('div');
+                cell.className = 'att-cell';
+                cell.style.background = 'transparent';
+                cell.style.fontWeight = 'bold';
+                cell.textContent = t;
+                matrix.appendChild(cell);
+            });
+            
+            // Attention weights (example)
+            const weights = [
+                [0.7, 0.3, 0.0, 0.0],
+                [0.2, 0.6, 0.2, 0.0],
+                [0.1, 0.3, 0.5, 0.1],
+                [0.1, 0.2, 0.3, 0.4]
+            ];
+            
+            tokens.forEach((t, i) => {
+                weights[i].forEach((w, j) => {
+                    const cell = document.createElement('div');
+                    cell.className = 'att-cell';
+                    const intensity = w;
+                    cell.style.background = `rgba(76, 175, 80, ${intensity})`;
+                    cell.textContent = w.toFixed(1);
+                    cell.title = `${tokens[i]} → ${tokens[j]}: ${w.toFixed(2)}`;
+                    matrix.appendChild(cell);
+                });
+            });
+        }
+        
+        // Animate attention
+        function animateAttention() {
+            const cells = document.querySelectorAll('.att-cell');
+            cells.forEach(cell => {
+                cell.style.opacity = '0';
+            });
+            
+            let delay = 0;
+            cells.forEach((cell, i) => {
+                setTimeout(() => {
+                    cell.style.transition = 'opacity 0.3s';
+                    cell.style.opacity = '1';
+                }, delay);
+                delay += 50;
+            });
+        }
+        
+        // Init
+        initAttentionMatrix();
+    </script>
+</body>
+</html>
